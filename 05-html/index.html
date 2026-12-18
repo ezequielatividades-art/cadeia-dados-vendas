@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Da base suja à decisão — Cadeia de dados de vendas | Ezequiel Moreira</title>
+<meta name="description" content="Case demonstrativo: o mesmo dado de vendas atravessando Excel, SQL, Python, Power BI e HTML, com conferência diferença zero entre as camadas.">
+<style>
+:root{--fundo:#10151F;--texto:#D8E6EC;--destaque:#E8A33D;--apoio:#3E5C8A;--alerta:#B03A2E;--suave:#D8E6EC;--linha:#3E5C8A}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Georgia,'Times New Roman',serif;color:var(--texto);background:var(--fundo);line-height:1.65}
+h1,h2,h3,.sans{font-family:'Segoe UI',Helvetica,Arial,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:0 20px}
+header{background:var(--fundo);color:var(--texto);padding:64px 0 52px;border-bottom:3px solid var(--destaque)}
+.kicker{font-family:'Segoe UI',Helvetica,Arial,sans-serif;letter-spacing:.22em;text-transform:uppercase;font-size:.78rem;color:var(--destaque);margin-bottom:18px}
+h1{font-size:clamp(2rem,6vw,3.2rem);line-height:1.12;font-weight:700;margin-bottom:20px}
+.sub{font-size:1.15rem;color:var(--texto);max-width:640px;margin-bottom:36px}
+.herois{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px}
+.heroi{background:var(--apoio);border-top:3px solid var(--destaque);padding:20px}
+.heroi b{display:block;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:1.9rem;line-height:1.1}
+.heroi span{font-size:.92rem;color:var(--texto)}
+.aviso{margin-top:32px;border:1px solid var(--apoio);padding:14px 18px;font-size:.95rem;color:var(--texto)}
+section{padding:52px 0 8px}
+h2{font-size:1.7rem;color:var(--texto);margin-bottom:8px}
+h2 .num{color:var(--destaque)}
+.lead{color:var(--suave);margin-bottom:26px;max-width:680px}
+p{margin-bottom:16px}
+.camada{background:var(--fundo);border:1px solid var(--linha);padding:28px;margin-bottom:24px}
+.camada h3{color:var(--texto);font-size:1.25rem;margin-bottom:10px}
+.tag{display:inline-block;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:.75rem;letter-spacing:.14em;text-transform:uppercase;color:var(--fundo);background:var(--destaque);padding:3px 10px;margin-bottom:14px}
+figure{margin:20px 0}
+figure img{width:100%;height:auto;display:block;border:1px solid var(--linha)}
+figcaption{font-size:.9rem;color:var(--suave);margin-top:8px;font-family:'Segoe UI',Helvetica,Arial,sans-serif}
+.achado{border-left:4px solid var(--destaque);background:var(--fundo);padding:14px 18px;margin-top:18px}
+.achado b{color:var(--texto)}
+.grade{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:16px;margin-bottom:24px}
+.card{background:var(--fundo);border:1px solid var(--linha);padding:22px}
+.card b.big{display:block;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:1.6rem;color:var(--texto)}
+table{width:100%;border-collapse:collapse;background:var(--fundo);font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:.95rem;margin-bottom:24px}
+th{background:var(--apoio);color:var(--texto);text-align:right;padding:12px}
+th:first-child{text-align:left}
+td{padding:11px 12px;text-align:right;border-bottom:1px solid var(--linha)}
+td:first-child{text-align:left;font-weight:600}
+tr.total td{font-weight:700;background:var(--apoio);color:var(--texto)}
+ul{margin:0 0 18px 22px}
+li{margin-bottom:8px}
+code{font-family:Consolas,monospace;background:var(--fundo);border:1px solid var(--apoio);color:var(--destaque);padding:1px 6px;font-size:.92em}
+.marcador{border:1.5px dashed var(--destaque);color:var(--destaque);padding:12px 16px;font-family:'Segoe UI',Helvetica,Arial,sans-serif;font-size:.95rem;margin-bottom:14px;background:var(--fundo)}
+footer{background:var(--fundo);color:var(--texto);border-top:1px solid var(--apoio);padding:44px 0;margin-top:56px;font-size:.95rem}
+footer b{color:var(--texto)}
+@media(max-width:560px){header{padding:44px 0 36px}.camada{padding:20px}section{padding:38px 0 4px}}
+</style>
+</head>
+<body>
+
+<header>
+<div class="wrap">
+<div class="kicker">Case demonstrativo · Cadeia de dados</div>
+<h1>Da base suja à decisão</h1>
+<p class="sub">O mesmo dado de vendas atravessando cinco camadas — <strong>Excel → SQL → Python → Power BI → HTML</strong> — para responder uma pergunta simples: <em>a empresa vendeu mais em 2023, mas lucrou proporcionalmente menos. Por quê, onde está o risco e o que fazer com isso?</em></p>
+<div class="herois">
+<div class="heroi"><b>R$ 7,14 mi</b><span>receita em 2022–2023 (4.999 registros)</span></div>
+<div class="heroi"><b>61,37%</b><span>margem sobre a receita</span></div>
+<div class="heroi"><b>+3,13%</b><span>crescimento da receita em 2023</span></div>
+<div class="heroi"><b>0</b><span>diferença entre as cinco camadas</span></div>
+</div>
+<div class="aviso"><strong>Transparência:</strong> base didática simulada da Escola DNC (produtos e clientes genéricos, ex.: PRODUTO_1, CLIENTE_1). Nenhum dado real de empresa ou de pessoas foi utilizado. O valor do case está no método: tratamento rastreável, conferência entre ferramentas e leitura de negócio.</div>
+</div>
+</header>
+
+<section>
+<div class="wrap">
+<h2><span class="num">01</span> A cadeia, camada a camada</h2>
+<p class="lead">Cada camada prova uma competência diferente — e todas precisam fechar no mesmo número. Se uma divergir, é erro a corrigir, não a esconder.</p>
+
+<div class="camada">
+<span class="tag">Camada 1 · Excel</span>
+<h3>Tratamento: rigor com dado sujo</h3>
+<p>As bases de 2022 (2.504 linhas) e 2023 (2.495) vieram sem preço e sem custo. Uni os dois anos, busquei preço/custo e estado nas tabelas de dimensão com <code>INDEX/MATCH</code> e calculei venda, custo e margem com fórmulas vivas — cerca de 50 mil fórmulas, nada colado como valor. Cada correção ficou registrada num log de tratamento.</p>
+<div class="achado"><b>Achado da camada:</b> 24 linhas com quantidade zero e 3 duplicidades exatas — mantidas e sinalizadas com flag, não removidas sem critério. E o achado de auditoria: a base consolidada que acompanhava o curso tinha preço, custo e estado <strong>aleatórios por linha</strong> (o mesmo produto variando de ~R$ 0 a ~R$ 100; cada cliente em 27 estados). Ela servia de gabarito de layout, não de verdade financeira. Conferir a base em vez de aceitar o gabarito mudou a receita total de R$ 12,5 mi para os R$ 7,14 mi corretos.</div>
+</div>
+
+<div class="camada">
+<span class="tag">Camada 2 · SQL</span>
+<h3>Modelagem e consulta: pergunta de negócio, não SELECT solto</h3>
+<p>Modelei fato e dimensões (produto, cliente/estado, calendário de 730 dias) e respondi 10 perguntas nomeadas com agregação, JOIN, CTE, CASE e window functions — cada consulta comentada em português, explicando o porquê.</p>
+<figure><img src="assets/03_receita_por_familia.png" alt="Gráfico de receita por família de produto, 2022 contra 2023" loading="lazy"><figcaption>Receita por família: FAMILIA_1 cresceu +16,66%; FAMILIA_2 caiu −4,05%.</figcaption></figure>
+<div class="achado"><b>Achado da camada:</b> os 3 produtos de maior margem concentram <strong>50,02% de toda a margem</strong>. E nenhum cliente concentra receita — o maior é 8,08% do total. O risco mora no portfólio de produtos, não na carteira de clientes.</div>
+</div>
+
+<div class="camada">
+<span class="tag">Camada 3 · Python / Pandas</span>
+<h3>Análise reproduzível: o que a média esconde</h3>
+<p>Reproduzi o tratamento em notebook executável — com conferência automática (<code>assert</code>): se um total divergir das camadas anteriores, a execução para. A exploração aprofundou o SQL com distribuição, correlação e concentração.</p>
+<figure><img src="assets/05_distribuicao_qtd_ticket.png" alt="Distribuição de quantidade e de ticket por registro" loading="lazy"><figcaption>Distribuição de quantidade e ticket: a média do ticket superestima o pedido típico.</figcaption></figure>
+<div class="achado"><b>Achados da camada:</b> ticket médio de <strong>R$ 1.428,89</strong> contra mediano de <strong>R$ 1.070,85</strong> — quem planeja pela média erra o pedido típico. Produto mais caro tem margem percentual menor (correlação −0,56). E <strong>5 dos 15 clientes caíram em 2023</strong>, de −13,0% a +31,7% em torno dos +3,13% do total: a média escondia quem caiu.</div>
+</div>
+
+<div class="camada">
+<span class="tag">Camada 4 · Power BI</span>
+<h3>Dashboard: a leitura em cinco segundos</h3>
+<p>Modelo estrela pronto para importar, 18 medidas DAX no modelo final, nomeadas e documentadas (receita, margem %, variação ano a ano, Pareto, qualidade) e dashboard em três páginas: visão geral, produtos e margem, clientes e operação.</p>
+<figure><img src="assets/01-visao-geral.png" alt="Página Visão Geral do dashboard de vendas" loading="lazy"><figcaption>Visão geral: receita, margem, quantidade e ticket com número-herói e variação.</figcaption></figure>
+<figure><img src="assets/02-produtos-e-margem.png" alt="Página Produtos e Margem do dashboard" loading="lazy"><figcaption>Produtos e margem: os três primeiros somam metade da margem total.</figcaption></figure>
+<div class="achado"><b>Achado da camada:</b> a história inteira cabe numa tela — receita subindo, margem percentual descendo de 61,70% para 61,06%, e o risco concentrado em poucos produtos. Dashboard bom não é o que mostra tudo: é o que mostra a decisão.</div>
+</div>
+
+<div class="camada">
+<span class="tag">Camada 5 · HTML</span>
+<h3>Vitrine: a narrativa do processo</h3>
+<p>Esta página. Problema, dado, tratamento, achado e decisão — em linguagem simples, com a evidência de cada camada e nenhum número sem fonte. É onde o trabalho técnico vira comunicação que gestor, recrutador e cliente entendem.</p>
+<div class="achado"><b>Achado da camada:</b> fluidez é critério técnico. Se quem lê precisa voltar atrás para entender, a análise falhou na entrega — mesmo com a conta certa.</div>
+</div>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+<h2><span class="num">02</span> Achados consolidados</h2>
+<p class="lead">O que a cadeia inteira, conferida camada a camada, permite afirmar:</p>
+<div class="grade">
+<div class="card"><b class="big">+3,13% / −0,64 p.p.</b>Receita cresceu em 2023, margem percentual caiu de 61,70% para 61,06%. Vendeu mais, lucrou proporcionalmente menos — mix e custo pedem atenção antes de comemorar volume.</div>
+<div class="card"><b class="big">50,02%</b>Da margem vem de só 3 dos 10 produtos. Concentração de produto (Gini 0,384) é o risco; cliente (Gini 0,056) é carteira saudável.</div>
+<div class="card"><b class="big">+16,66% × −4,05%</b>FAMILIA_1 puxou o crescimento; FAMILIA_2 encolheu. A decisão de sortimento mora nessa diferença.</div>
+<div class="card"><b class="big">R$ 1.429 × R$ 1.071</b>Ticket médio contra mediano. Planejar estoque, meta ou campanha pela média superestima o pedido típico.</div>
+<div class="card"><b class="big">5 de 15</b>Clientes caíram em 2023 enquanto o total subia. Gestão de carteira precisa olhar cliente a cliente, não só o consolidado.</div>
+<div class="card"><b class="big">R$ 6.223,44</b>Impacto das duplicidades sinalizadas (0,0871% da receita) e R$ 0 das 24 linhas com quantidade zero. Qualidade medida, decisão documentada: manter sinalizado, não apagar sem critério.</div>
+</div>
+<figure><img src="assets/04_receita_por_cliente_acumulada.png" alt="Receita por cliente com curva acumulada" loading="lazy"><figcaption>Receita por cliente e curva acumulada: nenhum cliente domina a carteira.</figcaption></figure>
+<figure><img src="assets/01_receita_mensal_media_movel.png" alt="Receita mensal com média móvel de três meses" loading="lazy"><figcaption>Receita mensal e média móvel: sem sazonalidade aproveitável — padrão fraco da base simulada, declarado como tal.</figcaption></figure>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+<h2><span class="num">03</span> Conferência: diferença zero</h2>
+<p class="lead">Os mesmos totais no Excel, no SQL, no Python e no Power BI. Preço, custo e estado vêm sempre das dimensões; quantidade zero e duplicidades mantidas e sinalizadas em todas as camadas.</p>
+<table>
+<tr><th>Ano</th><th>Registros</th><th>Quantidade</th><th>Receita</th><th>Custo</th><th>Margem</th><th>Margem %</th></tr>
+<tr><td>2022</td><td>2.504</td><td>126.165</td><td>R$ 3.516.534,93</td><td>R$ 1.346.705,50</td><td>R$ 2.169.829,43</td><td>61,70%</td></tr>
+<tr><td>2023</td><td>2.495</td><td>125.855</td><td>R$ 3.626.493,51</td><td>R$ 1.412.325,73</td><td>R$ 2.214.167,78</td><td>61,06%</td></tr>
+<tr class="total"><td>Total</td><td>4.999</td><td>252.020</td><td>R$ 7.143.028,44</td><td>R$ 2.759.031,23</td><td>R$ 4.383.997,21</td><td>61,37%</td></tr>
+</table>
+<p><strong>Decisões de tratamento, em resumo:</strong> unir 2022+2023 sem alterar valores de origem; preço/custo/estado somente das dimensões; venda = quantidade × preço, margem = venda − custo; qualidade sinalizada com flag em vez de exclusão silenciosa; base consolidada do curso rejeitada como verdade financeira após auditoria, com o motivo registrado.</p>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+<h2><span class="num">04</span> Como reproduzir e o que cada arquivo prova</h2>
+<p class="lead">A série completa, na ordem da cadeia:</p>
+<ul>
+<li><code>fase0-ficha-auditoria-bases.md</code> — auditoria das bases e escolha fundamentada da base principal. Prova critério antes da ferramenta.</li>
+<li><code>fase1-excel-tratamento-vendas.xlsx</code> — tratamento com fórmulas vivas, log de correções e conferência. Prova Excel avançado e rigor com dado sujo.</li>
+<li><code>fase2-sql/</code> — modelagem, 10 consultas de negócio comentadas, resultados e banco pronto. Prova SQL aplicado a pergunta de negócio.</li>
+<li><code>fase3-python/analise_vendas.ipynb</code> — notebook executável com EDA e conferência automática. Prova análise reproduzível em código.</li>
+<li><code>fase4-powerbi/</code> — modelo estrela, 18 medidas DAX e dashboard em três páginas. Prova visualização orientada à decisão.</li>
+<li><code>fase5-html/index.html</code> — esta vitrine. Prova comunicação do processo inteiro.</li>
+</ul>
+<p>Reprodução: partir das bases brutas, seguir o README de cada fase na ordem; cada camada confere os totais da anterior antes de avançar.</p>
+<div class="marcador">Repositório do case — link após publicação autorizada</div>
+<div class="marcador">Post de apresentação do case — link após publicação autorizada</div>
+</div>
+</section>
+
+<footer>
+<div class="wrap">
+<p><b>Ezequiel Moreira</b> — operações, processos e dados.</p>
+<p>Case demonstrativo com base didática simulada da Escola DNC; produtos e clientes genéricos, nenhum dado real de empresa ou de pessoas. Ferramentas e nível, sem maquiagem: Excel avançado; SQL básico/acadêmico em evolução, demonstrado nas consultas do case; Python/Pandas; Power BI acadêmico/de cursos, demonstrado no modelo e nas medidas DAX deste case.</p>
+</div>
+</footer>
+
+</body>
+</html>

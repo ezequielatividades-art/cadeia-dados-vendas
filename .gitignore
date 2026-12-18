@@ -1,0 +1,20 @@
+# Sistema e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Temporários do Excel/Office
+~$*
+*.tmp
+
+# Bases brutas e gabaritos de curso (não republicar)
+base-bruta/
+*.pbix
+# Exceção: .pbix final do autor (não é gabarito do curso)
+!04-powerbi/cadeia-dados-vendas.pbix
